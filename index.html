@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciador Financeiro Pessoal</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            900: '#14532d'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 4px; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 dark:bg-gray-900 dark:text-gray-100 min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- Login Screen (Shown when unauthenticated) -->
+    <div id="authScreen" class="fixed inset-0 z-50 bg-gray-50 dark:bg-gray-900 flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-xl p-8 text-center space-y-6">
+            <div class="flex flex-col items-center space-y-3">
+                <div class="bg-emerald-500 text-white p-3.5 rounded-2xl shadow-md">
+                    <i class="fa-solid fa-wallet text-2xl"></i>
+                </div>
+                <h1 class="text-2xl font-bold bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent dark:from-emerald-400 dark:to-teal-300">
+                    FinControl
+                </h1>
+                <p class="text-sm text-gray-500 dark:text-gray-400">
+                    Entre com sua conta Google autorizada para sincronizar seus gastos e parcelas na nuvem.
+                </p>
+            </div>
+
+            <button id="googleLoginBtn" type="button" class="w-full inline-flex items-center justify-center space-x-3 bg-white hover:bg-gray-50 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-100 border border-gray-300 dark:border-gray-600 px-5 py-3 rounded-xl font-semibold text-sm shadow-sm transition-all cursor-pointer">
+                <i class="fa-brands fa-google text-lg text-red-500"></i>
+                <span>Entrar com Google</span>
+            </button>
+
+            <p id="authErrorMsg" class="text-xs text-red-500 hidden"></p>
+        </div>
+    </div>
+
+    <!-- App Container (Shown when authenticated) -->
+    <div id="appContent" class="hidden flex-1 flex flex-col">
+        <!-- Header / Navbar -->
+        <header class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-30 shadow-sm">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-emerald-500 text-white p-2 rounded-xl shadow-md">
+                        <i class="fa-solid fa-wallet text-xl"></i>
+                    </div>
+                    <h1 class="text-xl font-bold bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent dark:from-emerald-400 dark:to-teal-300">
+                        FinControl
+                    </h1>
+                </div>
+
+                <!-- Month Navigator, User & Theme Toggle -->
+                <div class="flex items-center space-x-2 sm:space-x-3">
+                    <div class="flex items-center bg-gray-100 dark:bg-gray-700/60 rounded-xl p-1 border border-gray-200 dark:border-gray-600">
+                        <button id="prevMonthBtn" type="button" class="p-2 hover:bg-white dark:hover:bg-gray-600 rounded-lg text-gray-600 dark:text-gray-300 transition-all">
+                            <i class="fa-solid fa-chevron-left text-xs"></i>
+                        </button>
+                        <span id="currentMonthYearDisplay" class="px-2 sm:px-3 text-xs sm:text-sm font-semibold min-w-[105px] sm:min-w-[120px] text-center capitalize">
+                            -- / ----
+                        </span>
+                        <button id="nextMonthBtn" type="button" class="p-2 hover:bg-white dark:hover:bg-gray-600 rounded-lg text-gray-600 dark:text-gray-300 transition-all">
+                            <i class="fa-solid fa-chevron-right text-xs"></i>
+                        </button>
+                    </div>
+
+                    <div class="hidden md:flex items-center space-x-2 bg-gray-100 dark:bg-gray-700/60 px-3 py-1.5 rounded-xl border border-gray-200 dark:border-gray-600">
+                        <img id="userAvatar" src="" alt="" class="w-6 h-6 rounded-full hidden object-cover">
+                        <span id="userNameDisplay" class="text-xs font-medium text-gray-700 dark:text-gray-200 max-w-[140px] truncate"></span>
+                    </div>
+
+                    <button id="themeToggleBtn" type="button" class="p-2.5 rounded-xl bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-all" title="Alternar Tema">
+                        <i class="fa-solid fa-moon dark:hidden"></i>
+                        <i class="fa-solid fa-sun hidden dark:inline"></i>
+                    </button>
+
+                    <button id="logoutBtn" type="button" class="p-2.5 rounded-xl bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:text-red-500 dark:hover:text-red-400 hover:bg-gray-200 dark:hover:bg-gray-600 transition-all" title="Sair da conta">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Container -->
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-8">
+            
+            <!-- Action Toolbar -->
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white dark:bg-gray-800 p-4 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                <div>
+                    <h2 class="text-lg font-bold">Visão Geral de Gastos</h2>
+                    <p id="syncStatusText" class="text-xs text-gray-500 dark:text-gray-400">Sincronizado na nuvem com Firestore</p>
+                </div>
+                
+                <div class="flex items-center space-x-2 w-full sm:w-auto">
+                    <!-- Backup Buttons -->
+                    <button id="exportBackupBtn" type="button" title="Salvar arquivo de backup no iCloud/Dispositivo" class="flex-1 sm:flex-initial inline-flex items-center justify-center space-x-1.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all border border-gray-200 dark:border-gray-600">
+                        <i class="fa-solid fa-cloud-arrow-down text-emerald-500"></i>
+                        <span>Backup JSON</span>
+                    </button>
+                    
+                    <label class="flex-1 sm:flex-initial inline-flex items-center justify-center space-x-1.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 px-3 py-2.5 rounded-xl text-xs font-semibold cursor-pointer transition-all border border-gray-200 dark:border-gray-600" title="Restaurar backup do iCloud/Dispositivo">
+                        <i class="fa-solid fa-cloud-arrow-up text-blue-500"></i>
+                        <span>Restaurar</span>
+                        <input type="file" id="importFileInput" accept=".json" class="hidden">
+                    </label>
+
+                    <!-- New Entry Button -->
+                    <button id="openModalBtn" type="button" class="flex-1 sm:flex-initial inline-flex items-center justify-center space-x-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-medium shadow-md hover:shadow-emerald-500/20 transition-all text-xs sm:text-sm">
+                        <i class="fa-solid fa-plus text-sm"></i>
+                        <span>Novo Lançamento</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Summary Cards Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                
+                <!-- Gastos Fixos -->
+                <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider">Fixos</span>
+                        <div class="p-2 bg-blue-50 dark:bg-blue-900/30 rounded-lg">
+                            <i class="fa-solid fa-calendar-check"></i>
+                        </div>
+                    </div>
+                    <div id="totalFixos" class="text-2xl font-bold">R$ 0,00</div>
+                    <div class="mt-2 text-xs text-gray-500 dark:text-gray-400" id="fixosCount">0 itens</div>
+                </div>
+
+                <!-- Gastos Variáveis -->
+                <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider">Variáveis</span>
+                        <div class="p-2 bg-amber-50 dark:bg-amber-900/30 rounded-lg">
+                            <i class="fa-solid fa-cart-shopping"></i>
+                        </div>
+                    </div>
+                    <div id="totalVariaveis" class="text-2xl font-bold">R$ 0,00</div>
+                    <div class="mt-2 text-xs text-gray-500 dark:text-gray-400" id="variaveisCount">0 itens</div>
+                </div>
+
+                <!-- Gastos da Casa -->
+                <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="flex items-center justify-between text-indigo-600 dark:text-indigo-400 mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider">Casa</span>
+                        <div class="p-2 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg">
+                            <i class="fa-solid fa-house"></i>
+                        </div>
+                    </div>
+                    <div id="totalCasa" class="text-2xl font-bold">R$ 0,00</div>
+                    <div class="mt-2 text-xs text-gray-500 dark:text-gray-400" id="casaCount">0 itens</div>
+                </div>
+
+                <!-- Investimentos -->
+                <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider">Investimentos</span>
+                        <div class="p-2 bg-emerald-50 dark:bg-emerald-900/30 rounded-lg">
+                            <i class="fa-solid fa-chart-line"></i>
+                        </div>
+                    </div>
+                    <div id="totalInvestimentos" class="text-2xl font-bold">R$ 0,00</div>
+                    <div class="mt-2 text-xs text-gray-500 dark:text-gray-400" id="investimentosCount">0 itens</div>
+                </div>
+
+                <!-- Amor a Pagar -->
+                <div class="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-pink-200 dark:border-pink-900/50 shadow-sm hover:shadow-md transition-shadow bg-gradient-to-br from-white to-pink-50/30 dark:from-gray-800 dark:to-pink-950/10">
+                    <div class="flex items-center justify-between text-pink-600 dark:text-pink-400 mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider">Amor</span>
+                        <div class="p-2 bg-pink-50 dark:bg-pink-900/30 rounded-lg">
+                            <i class="fa-solid fa-heart"></i>
+                        </div>
+                    </div>
+                    <div id="totalAmor" class="text-2xl font-bold text-pink-600 dark:text-pink-400">R$ 0,00</div>
+                    <div class="mt-2 text-xs text-gray-500 dark:text-gray-400" id="amorCount">0 itens</div>
+                </div>
+
+            </div>
+
+            <!-- Charts & Totals Bar -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Table & Filtering Column -->
+                <div class="lg:col-span-2 space-y-4">
+                    
+                    <!-- Category Filter Tabs (Múltipla Seleção) -->
+                    <div class="flex items-center space-x-2 overflow-x-auto pb-2 scrollbar-none">
+                        <button data-filter="all" type="button" id="tab-all" class="category-tab px-3.5 py-2 rounded-xl text-xs font-medium bg-emerald-600 text-white whitespace-nowrap shadow-sm">
+                            Todos
+                        </button>
+                        <button data-filter="fixos" type="button" id="tab-fixos" class="category-tab px-3.5 py-2 rounded-xl text-xs font-medium bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 whitespace-nowrap">
+                            Fixos
+                        </button>
+                        <button data-filter="variaveis" type="button" id="tab-variaveis" class="category-tab px-3.5 py-2 rounded-xl text-xs font-medium bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 whitespace-nowrap">
+                            Variáveis
+                        </button>
+                        <button data-filter="casa" type="button" id="tab-casa" class="category-tab px-3.5 py-2 rounded-xl text-xs font-medium bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 whitespace-nowrap">
+                            Casa
+                        </button>
+                        <button data-filter="investimentos" type="button" id="tab-investimentos" class="category-tab px-3.5 py-2 rounded-xl text-xs font-medium bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 whitespace-nowrap">
+                            Investimentos
+                        </button>
+                        <button data-filter="amor" type="button" id="tab-amor" class="category-tab px-3.5 py-2 rounded-xl text-xs font-medium bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 whitespace-nowrap">
+                            Amor
+                        </button>
+                    </div>
+
+                    <!-- Transaction List Table -->
+                    <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-sm">
+                                <thead>
+                                    <tr class="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 font-semibold text-xs">
+                                        <th class="p-4">Status</th>
+                                        <th class="p-4">Descrição</th>
+                                        <th class="p-4">Categoria</th>
+                                        <th class="p-4">Parcela</th>
+                                        <th class="p-4">Valor</th>
+                                        <th class="p-4 text-right">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="transactionTableBody" class="divide-y divide-gray-100 dark:divide-gray-700/60">
+                                    <!-- Transactions injected here -->
+                                </tbody>
+                            </table>
+                            <div id="emptyState" class="hidden p-8 text-center text-gray-400 dark:text-gray-500">
+                                <i class="fa-solid fa-receipt text-4xl mb-3"></i>
+                                <p>Nenhum lançamento encontrado para este mês.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Side Dashboard & Stats -->
+                <div class="space-y-6">
+                    <!-- Balance & Total Card -->
+                    <div class="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm space-y-4">
+                        <h3 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Resumo Financeiro</h3>
+                        
+                        <div class="space-y-3">
+                            <!-- 1. Total Geral de Despesas -->
+                            <div class="flex justify-between items-center text-sm">
+                                <span class="text-gray-600 dark:text-gray-400 font-medium">Total de Despesas (Geral):</span>
+                                <span id="monthTotalExpense" class="font-bold text-red-500">R$ 0,00</span>
+                            </div>
+
+                            <!-- 2. Total Gastos da Casa -->
+                            <div class="flex justify-between items-center text-sm">
+                                <span class="text-gray-600 dark:text-gray-400">Total Gastos da Casa:</span>
+                                <span id="monthTotalCasa" class="font-bold text-indigo-500">R$ 0,00</span>
+                            </div>
+
+                            <!-- 3. Total a Receber Amor -->
+                            <div class="flex justify-between items-center text-sm">
+                                <span class="text-gray-600 dark:text-gray-400">Total a Receber Amor:</span>
+                                <span id="monthTotalAmorReceivable" class="font-bold text-pink-500">R$ 0,00</span>
+                            </div>
+
+                            <!-- 4. Total de Investimentos -->
+                            <div class="flex justify-between items-center text-sm">
+                                <span class="text-gray-600 dark:text-gray-400">Total de Investimentos:</span>
+                                <span id="monthTotalInvestments" class="font-bold text-emerald-500">R$ 0,00</span>
+                            </div>
+
+                            <hr class="border-gray-200 dark:border-gray-700">
+
+                            <!-- 5. Total Fixos + Variáveis + Investimento -->
+                            <div class="flex justify-between items-center text-sm font-bold">
+                                <span class="text-gray-700 dark:text-gray-200">Fixos + Variáveis + Investimento:</span>
+                                <span id="monthTotalFixosVariaveisInvest" class="text-base text-emerald-600 dark:text-emerald-400">R$ 0,00</span>
+                            </div>
+                            <p class="text-[11px] text-gray-400 leading-tight">*(Total acumulado de seus gastos pessoais e investimentos)</p>
+                        </div>
+                    </div>
+
+                    <!-- Doughnut Chart -->
+                    <div class="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                        <h3 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-4">Distribuição do Mês</h3>
+                        <div class="relative flex justify-center items-center h-48">
+                            <canvas id="categoryChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Modal Form (Create / Edit Transaction) -->
+    <div id="transactionModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-200">
+        <div class="bg-white dark:bg-gray-800 w-full max-w-lg rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden transform scale-95 transition-transform duration-200" id="modalContainer">
+            
+            <div class="p-5 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
+                <h3 id="modalTitle" class="text-lg font-bold">Novo Lançamento</h3>
+                <button id="closeModalBtn" type="button" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="transactionForm" class="p-6 space-y-4">
+                <input type="hidden" id="editId">
+                <input type="hidden" id="editGroupCode">
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Descrição</label>
+                    <input type="text" id="inputDescription" required placeholder="Ex: Supermercado, Aluguel, Cinema" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-transparent focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Valor (R$)</label>
+                        <input type="number" step="0.01" min="0.01" id="inputValue" required placeholder="0,00" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-transparent focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Categoria</label>
+                        <select id="inputCategory" required class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
+                            <option value="fixos">Gastos Fixos</option>
+                            <option value="variaveis">Gastos Variáveis</option>
+                            <option value="casa">Gastos da Casa</option>
+                            <option value="investimentos">Investimentos</option>
+                            <option value="amor">Amor a Pagar</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Mês de Início</label>
+                        <input type="month" id="inputStartMonth" required class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-transparent focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
+                    </div>
+
+                    <div id="installmentsContainer">
+                        <label class="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Nº de Parcelas</label>
+                        <select id="inputInstallments" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
+                            <option value="1">À vista (1x)</option>
+                            <option value="2">2x</option>
+                            <option value="3">3x</option>
+                            <option value="4">4x</option>
+                            <option value="5">5x</option>
+                            <option value="6">6x</option>
+                            <option value="7">7x</option>
+                            <option value="8">8x</option>
+                            <option value="9">9x</option>
+                            <option value="10">10x</option>
+                            <option value="11">11x</option>
+                            <option value="12">12x</option>
+                            <option value="18">18x</option>
+                            <option value="24">24x</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="p-3 bg-gray-50 dark:bg-gray-700/40 rounded-xl space-y-2 border border-gray-100 dark:border-gray-700">
+                    <div class="flex items-center space-x-2">
+                        <input type="checkbox" id="inputRecurring" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 dark:bg-gray-700 border-gray-300 dark:border-gray-600">
+                        <label for="inputRecurring" class="text-sm font-semibold text-gray-700 dark:text-gray-200 cursor-pointer">
+                            <i class="fa-solid fa-arrows-rotate text-xs text-emerald-500 mr-1"></i> Recorrente / Fixo Mensal
+                        </label>
+                    </div>
+                    <p class="text-[11px] text-gray-500 dark:text-gray-400 pl-6">
+                        Replica este valor automaticamente todos os meses.
+                    </p>
+                </div>
+
+                <div class="flex items-center space-x-2 pt-1">
+                    <input type="checkbox" id="inputPaid" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 dark:bg-gray-700 border-gray-300 dark:border-gray-600">
+                    <label for="inputPaid" class="text-sm font-medium text-gray-700 dark:text-gray-300 cursor-pointer">Marcar como Pago/Concluído neste mês</label>
+                </div>
+
+                <div class="pt-4 flex justify-end space-x-3 border-t border-gray-100 dark:border-gray-700">
+                    <button id="cancelModalBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white shadow-md">
+                        Salvar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Firebase SDK & Application Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import {
+            getAuth,
+            GoogleAuthProvider,
+            signInWithPopup,
+            signInWithRedirect,
+            onAuthStateChanged,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import {
+            getFirestore,
+            collection,
+            doc,
+            updateDoc,
+            deleteDoc,
+            onSnapshot,
+            writeBatch,
+            getDocs
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        // Substitua pelo seu e-mail Google autorizado (em minúsculas)
+        const ALLOWED_EMAIL = "controlef427@gmail.com";
+
+        // Substitua pelos dados do seu projeto no Firebase Console
+        const firebaseConfig = {
+            apiKey: "AIzaSyAaRn3iPbAywt5ov0BAihuEFuPPavc_I_Q",
+            authDomain: "controlefinanceiro-ae7f6.firebaseapp.com",
+            projectId: "controlefinanceiro-ae7f6",
+            storageBucket: "controlefinanceiro-ae7f6.firebasestorage.app",
+            messagingSenderId: "199711882963",
+            appId: "1:199711882963:web:2948ecc13bf50cc81b5e26"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const googleProvider = new GoogleAuthProvider();
+
+        // State Management
+        let items = [];
+        let currentUser = null;
+        let unsubscribeFirestore = null;
+        let currentDate = new Date();
+        let selectedCategoryFilter = ['all'];
+        let chartInstance = null;
+
+        // Categories Configuration
+        const CATEGORIES = {
+            fixos: { label: 'Gastos Fixos', color: '#3b82f6', bgClass: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' },
+            variaveis: { label: 'Gastos Variáveis', color: '#f59e0b', bgClass: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' },
+            casa: { label: 'Gastos da Casa', color: '#6366f1', bgClass: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' },
+            investimentos: { label: 'Investimentos', color: '#10b981', bgClass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' },
+            amor: { label: 'Amor a Pagar', color: '#ec4899', bgClass: 'bg-pink-100 text-pink-700 dark:bg-pink-900/40 dark:text-pink-300' }
+        };
+
+        // DOM Elements
+        const authScreen = document.getElementById('authScreen');
+        const appContent = document.getElementById('appContent');
+        const googleLoginBtn = document.getElementById('googleLoginBtn');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const authErrorMsg = document.getElementById('authErrorMsg');
+        const userNameDisplay = document.getElementById('userNameDisplay');
+        const userAvatar = document.getElementById('userAvatar');
+        const syncStatusText = document.getElementById('syncStatusText');
+
+        const currentMonthYearDisplay = document.getElementById('currentMonthYearDisplay');
+        const prevMonthBtn = document.getElementById('prevMonthBtn');
+        const nextMonthBtn = document.getElementById('nextMonthBtn');
+        const themeToggleBtn = document.getElementById('themeToggleBtn');
+        const transactionModal = document.getElementById('transactionModal');
+        const modalContainer = document.getElementById('modalContainer');
+        const transactionForm = document.getElementById('transactionForm');
+        const openModalBtn = document.getElementById('openModalBtn');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const cancelModalBtn = document.getElementById('cancelModalBtn');
+        const exportBackupBtn = document.getElementById('exportBackupBtn');
+        const importFileInput = document.getElementById('importFileInput');
+        const inputRecurring = document.getElementById('inputRecurring');
+
+        // Initialization
+        window.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            updateMonthDisplay();
+            document.getElementById('inputStartMonth').value = getMonthKey(currentDate);
+            bindEvents();
+        });
+
+        function bindEvents() {
+            googleLoginBtn.addEventListener('click', handleGoogleLogin);
+            logoutBtn.addEventListener('click', handleLogout);
+
+            prevMonthBtn.addEventListener('click', () => {
+                currentDate.setMonth(currentDate.getMonth() - 1);
+                updateMonthDisplay();
+                renderDashboard();
+            });
+
+            nextMonthBtn.addEventListener('click', () => {
+                currentDate.setMonth(currentDate.getMonth() + 1);
+                updateMonthDisplay();
+                renderDashboard();
+            });
+
+            themeToggleBtn.addEventListener('click', () => {
+                if (document.documentElement.classList.contains('dark')) {
+                    document.documentElement.classList.remove('dark');
+                    localStorage.theme = 'light';
+                } else {
+                    document.documentElement.classList.add('dark');
+                    localStorage.theme = 'dark';
+                }
+                renderChart();
+            });
+
+            document.querySelectorAll('.category-tab').forEach(btn => {
+                btn.addEventListener('click', () => filterCategory(btn.dataset.filter));
+            });
+
+            openModalBtn.addEventListener('click', () => openModal());
+            closeModalBtn.addEventListener('click', closeModal);
+            cancelModalBtn.addEventListener('click', closeModal);
+            inputRecurring.addEventListener('change', toggleRecurringOption);
+            transactionForm.addEventListener('submit', handleFormSubmit);
+
+            exportBackupBtn.addEventListener('click', exportBackup);
+            importFileInput.addEventListener('change', importBackup);
+
+            document.getElementById('transactionTableBody').addEventListener('click', (e) => {
+                const actionBtn = e.target.closest('button[data-action]');
+                if (!actionBtn) return;
+                const { action, id } = actionBtn.dataset;
+                if (action === 'toggle') togglePaid(id);
+                if (action === 'edit') openModal(id);
+                if (action === 'delete') deleteItem(id);
+            });
+        }
+
+        function isAuthorizedEmail(user) {
+            const email = (user?.email || '').trim().toLowerCase();
+            return Boolean(email) && email === ALLOWED_EMAIL.trim().toLowerCase();
+        }
+
+        // Auth Handlers
+        async function handleGoogleLogin() {
+            authErrorMsg.classList.add('hidden');
+            try {
+                await signInWithPopup(auth, googleProvider);
+            } catch (err) {
+                if (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment') {
+                    await signInWithRedirect(auth, googleProvider);
+                } else {
+                    authErrorMsg.textContent = 'Não foi possível entrar com o Google. Verifique a configuração no Firebase.';
+                    authErrorMsg.classList.remove('hidden');
+                }
+            }
+        }
+
+        async function handleLogout() {
+            if (unsubscribeFirestore) {
+                unsubscribeFirestore();
+                unsubscribeFirestore = null;
+            }
+            items = [];
+            await signOut(auth);
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user && !isAuthorizedEmail(user)) {
+                currentUser = null;
+                if (unsubscribeFirestore) {
+                    unsubscribeFirestore();
+                    unsubscribeFirestore = null;
+                }
+                items = [];
+                userAvatar.classList.add('hidden');
+                appContent.classList.add('hidden');
+                authScreen.classList.remove('hidden');
+                authErrorMsg.textContent = `A conta ${user.email || 'selecionada'} não tem permissão para acessar este painel.`;
+                authErrorMsg.classList.remove('hidden');
+                await signOut(auth);
+                return;
+            }
+
+            currentUser = user;
+            if (user) {
+                authErrorMsg.classList.add('hidden');
+                authScreen.classList.add('hidden');
+                appContent.classList.remove('hidden');
+                userNameDisplay.textContent = user.displayName || user.email || 'Conta Google';
+                if (user.photoURL) {
+                    userAvatar.src = user.photoURL;
+                    userAvatar.classList.remove('hidden');
+                }
+                await migrateLocalItemsIfNeeded(user.uid);
+                subscribeUserItems(user.uid);
+            } else {
+                if (unsubscribeFirestore) {
+                    unsubscribeFirestore();
+                    unsubscribeFirestore = null;
+                }
+                items = [];
+                userAvatar.classList.add('hidden');
+                appContent.classList.add('hidden');
+                authScreen.classList.remove('hidden');
+            }
+        });
+
+        function getUserItemsCollection(uid) {
+            return collection(db, 'users', uid, 'items');
+        }
+
+        // Migrate any previous localStorage items once on first login
+        async function migrateLocalItemsIfNeeded(uid) {
+            const localRaw = localStorage.getItem('fincontrol_items');
+            if (!localRaw) return;
+            try {
+                const localItems = JSON.parse(localRaw);
+                if (Array.isArray(localItems) && localItems.length > 0) {
+                    await replaceCloudItems(uid, localItems);
+                    localStorage.removeItem('fincontrol_items');
+                }
+            } catch (_) {
+                // Ignore malformed local data
+            }
+        }
+
+        // Realtime Firestore Listener
+        function subscribeUserItems(uid) {
+            if (unsubscribeFirestore) unsubscribeFirestore();
+            syncStatusText.textContent = 'Sincronizando com Firestore...';
+
+            unsubscribeFirestore = onSnapshot(
+                getUserItemsCollection(uid),
+                (snapshot) => {
+                    items = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                    syncStatusText.textContent = 'Sincronizado na nuvem com Firestore';
+                    renderDashboard();
+                },
+                () => {
+                    syncStatusText.textContent = 'Erro ao sincronizar com Firestore';
+                }
+            );
+        }
+
+        async function saveItemsBatch(newItems) {
+            if (!currentUser) return;
+            syncStatusText.textContent = 'Salvando na nuvem...';
+            const batch = writeBatch(db);
+            newItems.forEach(item => {
+                const ref = doc(db, 'users', currentUser.uid, 'items', item.id);
+                batch.set(ref, item);
+            });
+            await batch.commit();
+        }
+
+        async function replaceCloudItems(uid, nextItems) {
+            const colRef = getUserItemsCollection(uid);
+            const existingSnap = await getDocs(colRef);
+            const batch = writeBatch(db);
+
+            existingSnap.docs.forEach(d => batch.delete(d.ref));
+            nextItems.forEach(item => {
+                const ref = doc(db, 'users', uid, 'items', item.id);
+                batch.set(ref, item);
+            });
+
+            await batch.commit();
+        }
+
+        // Backup & Restore
+        function exportBackup() {
+            if (items.length === 0) {
+                alert('Não há dados para exportar.');
+                return;
+            }
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(items, null, 2));
+            const dateStr = new Date().toISOString().split('T')[0];
+            const fileName = `backup_fincontrol_${dateStr}.json`;
+
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", fileName);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        function importBackup(event) {
+            const file = event.target.files[0];
+            if (!file || !currentUser) return;
+
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    if (Array.isArray(importedData)) {
+                        if (confirm('Deseja substituir seus lançamentos atuais na nuvem pelos do backup?')) {
+                            const normalized = importedData.map((item, idx) => ({
+                                ...item,
+                                id: item.id || `item_${Date.now()}_${idx}`
+                            }));
+                            await replaceCloudItems(currentUser.uid, normalized);
+                            alert('Backup restaurado na nuvem com sucesso!');
+                        }
+                    } else {
+                        alert('Formato de arquivo inválido.');
+                    }
+                } catch (err) {
+                    alert('Erro ao carregar o arquivo JSON.');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // Date Utilities
+        function getMonthKey(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            return `${year}-${month}`;
+        }
+
+        function formatCurrency(val) {
+            return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val);
+        }
+
+        function updateMonthDisplay() {
+            const options = { month: 'long', year: 'numeric' };
+            currentMonthYearDisplay.textContent = currentDate.toLocaleDateString('pt-BR', options);
+        }
+
+        // Theme Toggle
+        function initTheme() {
+            if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }
+
+        // Category Filtering (Multi-Select Logic)
+        function filterCategory(cat) {
+            if (cat === 'all') {
+                selectedCategoryFilter = ['all'];
+            } else {
+                selectedCategoryFilter = selectedCategoryFilter.filter(c => c !== 'all');
+
+                if (selectedCategoryFilter.includes(cat)) {
+                    selectedCategoryFilter = selectedCategoryFilter.filter(c => c !== cat);
+                } else {
+                    selectedCategoryFilter.push(cat);
+                }
+
+                if (selectedCategoryFilter.length === 0) {
+                    selectedCategoryFilter = ['all'];
+                }
+            }
+
+            document.querySelectorAll('.category-tab').forEach(btn => {
+                btn.classList.remove('bg-emerald-600', 'text-white', 'shadow-sm');
+                btn.classList.add('bg-gray-100', 'dark:bg-gray-800', 'text-gray-600', 'dark:text-gray-300');
+            });
+
+            selectedCategoryFilter.forEach(activeCat => {
+                const activeBtn = document.getElementById(`tab-${activeCat}`);
+                if (activeBtn) {
+                    activeBtn.classList.remove('bg-gray-100', 'dark:bg-gray-800', 'text-gray-600', 'dark:text-gray-300');
+                    activeBtn.classList.add('bg-emerald-600', 'text-white', 'shadow-sm');
+                }
+            });
+
+            renderDashboard();
+        }
+
+        // Modal Handlers
+        function openModal(editId = null) {
+            transactionForm.reset();
+            document.getElementById('editId').value = '';
+            document.getElementById('editGroupCode').value = '';
+            document.getElementById('inputInstallments').disabled = false;
+            document.getElementById('inputRecurring').checked = false;
+            document.getElementById('installmentsContainer').style.opacity = '1';
+            document.getElementById('modalTitle').textContent = 'Novo Lançamento';
+            document.getElementById('inputStartMonth').value = getMonthKey(currentDate);
+
+            if (editId) {
+                const item = items.find(i => i.id === editId);
+                if (item) {
+                    document.getElementById('modalTitle').textContent = 'Editar Lançamento';
+                    document.getElementById('editId').value = item.id;
+                    document.getElementById('editGroupCode').value = item.groupCode || '';
+                    document.getElementById('inputDescription').value = item.description;
+                    document.getElementById('inputValue').value = item.value;
+                    document.getElementById('inputCategory').value = item.category;
+                    document.getElementById('inputStartMonth').value = item.monthKey;
+                    document.getElementById('inputPaid').checked = item.paid;
+                    document.getElementById('inputRecurring').checked = item.isRecurring || false;
+
+                    document.getElementById('inputInstallments').value = "1";
+                    document.getElementById('inputInstallments').disabled = true;
+                    toggleRecurringOption();
+                }
+            }
+
+            transactionModal.classList.remove('hidden');
+            setTimeout(() => {
+                transactionModal.classList.remove('opacity-0');
+                modalContainer.classList.remove('scale-95');
+                modalContainer.classList.add('scale-100');
+            }, 10);
+        }
+
+        function toggleRecurringOption() {
+            const isRecurring = document.getElementById('inputRecurring').checked;
+            const installmentsSelect = document.getElementById('inputInstallments');
+            const installmentsContainer = document.getElementById('installmentsContainer');
+
+            if (isRecurring) {
+                installmentsSelect.value = "1";
+                installmentsSelect.disabled = true;
+                installmentsContainer.style.opacity = '0.5';
+            } else if (!document.getElementById('editId').value) {
+                installmentsSelect.disabled = false;
+                installmentsContainer.style.opacity = '1';
+            }
+        }
+
+        function closeModal() {
+            transactionModal.classList.add('opacity-0');
+            modalContainer.classList.remove('scale-100');
+            modalContainer.classList.add('scale-95');
+            setTimeout(() => {
+                transactionModal.classList.add('hidden');
+            }, 200);
+        }
+
+        // Form Submission with Automatic Installments & Recurring Generator
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+            if (!currentUser) return;
+
+            const editId = document.getElementById('editId').value;
+            const description = document.getElementById('inputDescription').value.trim();
+            const totalValue = parseFloat(document.getElementById('inputValue').value);
+            const category = document.getElementById('inputCategory').value;
+            const startMonthKey = document.getElementById('inputStartMonth').value;
+            const installmentCount = parseInt(document.getElementById('inputInstallments').value);
+            const isPaid = document.getElementById('inputPaid').checked;
+            const isRecurring = document.getElementById('inputRecurring').checked;
+
+            if (editId) {
+                const existing = items.find(i => i.id === editId);
+                if (existing) {
+                    const updatedData = {
+                        description,
+                        value: totalValue,
+                        category,
+                        monthKey: startMonthKey,
+                        paid: isPaid,
+                        isRecurring
+                    };
+                    await updateDoc(doc(db, 'users', currentUser.uid, 'items', editId), updatedData);
+                }
+            } else {
+                const [startYear, startMonth] = startMonthKey.split('-').map(Number);
+                const generatedItems = [];
+
+                if (isRecurring) {
+                    const groupCode = 'rec_' + Date.now();
+                    for (let i = 0; i < 12; i++) {
+                        const targetDate = new Date(startYear, (startMonth - 1) + i, 1);
+                        const monthKey = getMonthKey(targetDate);
+
+                        generatedItems.push({
+                            id: 'item_' + Date.now() + '_' + i,
+                            groupCode,
+                            description,
+                            value: totalValue,
+                            category,
+                            monthKey,
+                            installmentCurrent: 1,
+                            installmentTotal: 1,
+                            isRecurring: true,
+                            paid: i === 0 ? isPaid : false
+                        });
+                    }
+                } else {
+                    const groupCode = installmentCount > 1 ? 'grp_' + Date.now() : null;
+                    const installmentValue = parseFloat((totalValue / installmentCount).toFixed(2));
+
+                    for (let i = 0; i < installmentCount; i++) {
+                        const targetDate = new Date(startYear, (startMonth - 1) + i, 1);
+                        const monthKey = getMonthKey(targetDate);
+
+                        generatedItems.push({
+                            id: 'item_' + Date.now() + '_' + i,
+                            groupCode,
+                            description,
+                            value: installmentValue,
+                            category,
+                            monthKey,
+                            installmentCurrent: i + 1,
+                            installmentTotal: installmentCount,
+                            isRecurring: false,
+                            paid: i === 0 ? isPaid : false
+                        });
+                    }
+                }
+
+                await saveItemsBatch(generatedItems);
+            }
+
+            closeModal();
+        }
+
+        // Delete Item or Group
+        async function deleteItem(id) {
+            if (!currentUser) return;
+            const item = items.find(i => i.id === id);
+            if (!item) return;
+
+            if (item.isRecurring) {
+                const choice = confirm(`Este item é um lançamento FIXO RECORRENTE.\n\nClique OK para excluir TODOS os meses futuros deste lançamento, ou Cancelar para excluir apenas este mês.`);
+                if (choice && item.groupCode) {
+                    const groupItems = items.filter(i => i.groupCode === item.groupCode);
+                    const batch = writeBatch(db);
+                    groupItems.forEach(g => batch.delete(doc(db, 'users', currentUser.uid, 'items', g.id)));
+                    await batch.commit();
+                } else {
+                    await deleteDoc(doc(db, 'users', currentUser.uid, 'items', id));
+                }
+            } else if (item.installmentTotal > 1) {
+                const choice = confirm(`Este item faz parte de uma compra parcelada (${item.installmentCurrent}/${item.installmentTotal}).\n\nClique OK para excluir TODAS as parcelas deste grupo, ou Cancelar para excluir apenas esta parcela.`);
+                if (choice && item.groupCode) {
+                    const groupItems = items.filter(i => i.groupCode === item.groupCode);
+                    const batch = writeBatch(db);
+                    groupItems.forEach(g => batch.delete(doc(db, 'users', currentUser.uid, 'items', g.id)));
+                    await batch.commit();
+                } else {
+                    await deleteDoc(doc(db, 'users', currentUser.uid, 'items', id));
+                }
+            } else {
+                await deleteDoc(doc(db, 'users', currentUser.uid, 'items', id));
+            }
+        }
+
+        // Toggle Status
+        async function togglePaid(id) {
+            if (!currentUser) return;
+            const item = items.find(i => i.id === id);
+            if (item) {
+                await updateDoc(doc(db, 'users', currentUser.uid, 'items', id), { paid: !item.paid });
+            }
+        }
+
+        // Render Main UI Components
+        function renderDashboard() {
+            const currentMonthKey = getMonthKey(currentDate);
+            const currentMonthItems = items.filter(i => i.monthKey === currentMonthKey);
+
+            const totals = {
+                fixos: { sum: 0, count: 0 },
+                variaveis: { sum: 0, count: 0 },
+                casa: { sum: 0, count: 0 },
+                investimentos: { sum: 0, count: 0 },
+                amor: { sum: 0, count: 0 }
+            };
+
+            currentMonthItems.forEach(item => {
+                if (totals[item.category]) {
+                    totals[item.category].sum += item.value;
+                    totals[item.category].count += 1;
+                }
+            });
+
+            document.getElementById('totalFixos').textContent = formatCurrency(totals.fixos.sum);
+            document.getElementById('fixosCount').textContent = `${totals.fixos.count} item(s)`;
+
+            document.getElementById('totalVariaveis').textContent = formatCurrency(totals.variaveis.sum);
+            document.getElementById('variaveisCount').textContent = `${totals.variaveis.count} item(s)`;
+
+            document.getElementById('totalCasa').textContent = formatCurrency(totals.casa.sum);
+            document.getElementById('casaCount').textContent = `${totals.casa.count} item(s)`;
+
+            document.getElementById('totalInvestimentos').textContent = formatCurrency(totals.investimentos.sum);
+            document.getElementById('investimentosCount').textContent = `${totals.investimentos.count} item(s)`;
+
+            document.getElementById('totalAmor').textContent = formatCurrency(totals.amor.sum);
+            document.getElementById('amorCount').textContent = `${totals.amor.count} item(s)`;
+
+            const totalExpensesAll = totals.fixos.sum + totals.variaveis.sum + totals.casa.sum + totals.investimentos.sum;
+            const totalFixosVariaveisInvest = totals.fixos.sum + totals.variaveis.sum + totals.investimentos.sum;
+
+            document.getElementById('monthTotalExpense').textContent = formatCurrency(totalExpensesAll);
+            document.getElementById('monthTotalCasa').textContent = formatCurrency(totals.casa.sum);
+            document.getElementById('monthTotalAmorReceivable').textContent = formatCurrency(totals.amor.sum);
+            document.getElementById('monthTotalInvestments').textContent = formatCurrency(totals.investimentos.sum);
+            document.getElementById('monthTotalFixosVariaveisInvest').textContent = formatCurrency(totalFixosVariaveisInvest);
+
+            let filteredTableItems = currentMonthItems;
+            if (!selectedCategoryFilter.includes('all')) {
+                filteredTableItems = currentMonthItems.filter(i => selectedCategoryFilter.includes(i.category));
+            }
+
+            renderTable(filteredTableItems);
+            renderChart(totals);
+        }
+
+        // Render Table Body
+        function renderTable(list) {
+            const tbody = document.getElementById('transactionTableBody');
+            const emptyState = document.getElementById('emptyState');
+            tbody.innerHTML = '';
+
+            if (list.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            list.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-gray-50/50 dark:hover:bg-gray-700/30 transition-colors';
+
+                const catConfig = CATEGORIES[item.category] || {};
+                const isPaidClass = item.paid ? 'line-through text-gray-400 dark:text-gray-500' : '';
+
+                let installmentBadge = 'À vista';
+                if (item.isRecurring) {
+                    installmentBadge = `<span class="bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/50 px-2 py-0.5 rounded-md font-medium"><i class="fa-solid fa-arrows-rotate text-[10px] mr-1"></i>Fixo Mensal</span>`;
+                } else if (item.installmentTotal > 1) {
+                    installmentBadge = `<span class="bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded-md">${item.installmentCurrent}/${item.installmentTotal}</span>`;
+                }
+
+                tr.innerHTML = `
+                    <td class="p-4">
+                        <button type="button" data-action="toggle" data-id="${item.id}" title="${item.paid ? 'Marcar como pendente' : 'Marcar como pago'}" class="text-base transition-transform active:scale-90">
+                            ${item.paid 
+                                ? '<i class="fa-solid fa-circle-check text-emerald-500"></i>' 
+                                : '<i class="fa-regular fa-circle text-gray-300 dark:text-gray-600"></i>'}
+                        </button>
+                    </td>
+                    <td class="p-4 font-medium ${isPaidClass}">
+                        ${item.description}
+                    </td>
+                    <td class="p-4">
+                        <span class="px-2.5 py-1 rounded-lg text-xs font-semibold ${catConfig.bgClass}">
+                            ${catConfig.label}
+                        </span>
+                    </td>
+                    <td class="p-4 text-xs font-medium text-gray-500 dark:text-gray-400">
+                        ${installmentBadge}
+                    </td>
+                    <td class="p-4 font-semibold ${isPaidClass}">
+                        ${formatCurrency(item.value)}
+                    </td>
+                    <td class="p-4 text-right space-x-1">
+                        <button type="button" data-action="edit" data-id="${item.id}" class="p-1.5 text-gray-400 hover:text-emerald-500 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fa-solid fa-pen text-xs"></i>
+                        </button>
+                        <button type="button" data-action="delete" data-id="${item.id}" class="p-1.5 text-gray-400 hover:text-red-500 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fa-solid fa-trash text-xs"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Render Doughnut Chart
+        function renderChart(totals) {
+            const ctx = document.getElementById('categoryChart').getContext('2d');
+
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            if (!totals) {
+                const currentMonthKey = getMonthKey(currentDate);
+                const currentMonthItems = items.filter(i => i.monthKey === currentMonthKey);
+                totals = {
+                    fixos: { sum: 0 },
+                    variaveis: { sum: 0 },
+                    casa: { sum: 0 },
+                    investimentos: { sum: 0 },
+                    amor: { sum: 0 }
+                };
+                currentMonthItems.forEach(item => {
+                    if (totals[item.category]) totals[item.category].sum += item.value;
+                });
+            }
+
+            const isDark = document.documentElement.classList.contains('dark');
+            const dataValues = [
+                totals.fixos.sum,
+                totals.variaveis.sum,
+                totals.casa.sum,
+                totals.investimentos.sum,
+                totals.amor.sum
+            ];
+
+            const hasData = dataValues.some(v => v > 0);
+
+            chartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.values(CATEGORIES).map(c => c.label),
+                    datasets: [{
+                        data: hasData ? dataValues : [1],
+                        backgroundColor: hasData ? [
+                            CATEGORIES.fixos.color,
+                            CATEGORIES.variaveis.color,
+                            CATEGORIES.casa.color,
+                            CATEGORIES.investimentos.color,
+                            CATEGORIES.amor.color
+                        ] : [isDark ? '#374151' : '#e5e7eb'],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            enabled: hasData,
+                            callbacks: {
+                                label: function(context) {
+                                    return ` ${context.label}: ${formatCurrency(context.raw)}`;
+                                }
+                            }
+                        }
+                    },
+                    cutout: '75%'
+                }
+            });
+        }
+    </script>
+</body>
+</html>
