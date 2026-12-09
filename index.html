@@ -271,10 +271,10 @@
                                 <span id="monthTotalExpense" class="font-bold text-red-500">R$ 0,00</span>
                             </div>
 
-                            <!-- 2. Total Gastos da Casa -->
+                            <!-- 2. Total Fixos + Variáveis -->
                             <div class="flex justify-between items-center text-sm">
-                                <span class="text-gray-600 dark:text-gray-400">Total Gastos da Casa:</span>
-                                <span id="monthTotalCasa" class="font-bold text-indigo-500">R$ 0,00</span>
+                                <span class="text-gray-600 dark:text-gray-400">Total Fixos + Variáveis:</span>
+                                <span id="monthTotalFixosVariaveis" class="font-bold text-blue-500">R$ 0,00</span>
                             </div>
 
                             <!-- 3. Total a Receber Amor -->
@@ -1000,10 +1000,11 @@
             document.getElementById('amorCount').textContent = `${totals.amor.count} item(s)`;
 
             const totalExpensesAll = totals.fixos.sum + totals.variaveis.sum + totals.casa.sum + totals.investimentos.sum;
+            const totalFixosVariaveis = totals.fixos.sum + totals.variaveis.sum;
             const totalFixosVariaveisInvest = totals.fixos.sum + totals.variaveis.sum + totals.investimentos.sum;
 
             document.getElementById('monthTotalExpense').textContent = formatCurrency(totalExpensesAll);
-            document.getElementById('monthTotalCasa').textContent = formatCurrency(totals.casa.sum);
+            document.getElementById('monthTotalFixosVariaveis').textContent = formatCurrency(totalFixosVariaveis);
             document.getElementById('monthTotalAmorReceivable').textContent = formatCurrency(totals.amor.sum);
             document.getElementById('monthTotalInvestments').textContent = formatCurrency(totals.investimentos.sum);
             document.getElementById('monthTotalFixosVariaveisInvest').textContent = formatCurrency(totalFixosVariaveisInvest);
