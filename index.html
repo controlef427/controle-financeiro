@@ -277,10 +277,10 @@
                                 <span id="monthTotalFixosVariaveis" class="font-bold text-blue-500">R$ 0,00</span>
                             </div>
 
-                            <!-- 3. Total a Receber Amor -->
+                            <!-- 3. Total Fixos + Variáveis + Casa -->
                             <div class="flex justify-between items-center text-sm">
-                                <span class="text-gray-600 dark:text-gray-400">Total a Receber Amor:</span>
-                                <span id="monthTotalAmorReceivable" class="font-bold text-pink-500">R$ 0,00</span>
+                                <span class="text-gray-600 dark:text-gray-400">Total Fixos + Variáveis + Casa:</span>
+                                <span id="monthTotalFixosVariaveisCasa" class="font-bold text-indigo-500">R$ 0,00</span>
                             </div>
 
                             <!-- 4. Total de Investimentos -->
@@ -1001,11 +1001,12 @@
 
             const totalExpensesAll = totals.fixos.sum + totals.variaveis.sum + totals.casa.sum + totals.investimentos.sum;
             const totalFixosVariaveis = totals.fixos.sum + totals.variaveis.sum;
+            const totalFixosVariaveisCasa = totals.fixos.sum + totals.variaveis.sum + totals.casa.sum;
             const totalFixosVariaveisInvest = totals.fixos.sum + totals.variaveis.sum + totals.investimentos.sum;
 
             document.getElementById('monthTotalExpense').textContent = formatCurrency(totalExpensesAll);
             document.getElementById('monthTotalFixosVariaveis').textContent = formatCurrency(totalFixosVariaveis);
-            document.getElementById('monthTotalAmorReceivable').textContent = formatCurrency(totals.amor.sum);
+            document.getElementById('monthTotalFixosVariaveisCasa').textContent = formatCurrency(totalFixosVariaveisCasa);
             document.getElementById('monthTotalInvestments').textContent = formatCurrency(totals.investimentos.sum);
             document.getElementById('monthTotalFixosVariaveisInvest').textContent = formatCurrency(totalFixosVariaveisInvest);
 
