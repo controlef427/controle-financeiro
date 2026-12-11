@@ -429,10 +429,10 @@
             getDocs
         } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-        // Substitua pelo seu e-mail Google autorizado (em minúsculas)
+        // E-mail Google autorizado
         const ALLOWED_EMAIL = "controlef427@gmail.com";
 
-        // Substitua pelos dados do seu projeto no Firebase Console
+        // Configuração do projeto Firebase
         const firebaseConfig = {
             apiKey: "AIzaSyAaRn3iPbAywt5ov0BAihuEFuPPavc_I_Q",
             authDomain: "controlefinanceiro-ae7f6.firebaseapp.com",
@@ -447,11 +447,32 @@
         const db = getFirestore(app);
         const googleProvider = new GoogleAuthProvider();
 
+        // Persistência do último mês acessado
+        const LAST_MONTH_STORAGE_KEY = 'fincontrol_last_month';
+
+        function getInitialDate() {
+            const saved = localStorage.getItem(LAST_MONTH_STORAGE_KEY);
+            if (saved && /^\d{4}-\d{2}$/.test(saved)) {
+                const [year, month] = saved.split('-').map(Number);
+                if (month >= 1 && month <= 12) {
+                    return new Date(year, month - 1, 1);
+                }
+            }
+            const now = new Date();
+            return new Date(now.getFullYear(), now.getMonth(), 1);
+        }
+
+        function saveLastViewedMonth(date) {
+            const monthKey = getMonthKey(date);
+            localStorage.setItem(LAST_MONTH_STORAGE_KEY, monthKey);
+            return monthKey;
+        }
+
         // State Management
         let items = [];
         let currentUser = null;
         let unsubscribeFirestore = null;
-        let currentDate = new Date();
+        let currentDate = getInitialDate();
         let selectedCategoryFilter = ['all'];
         let chartInstance = null;
 
@@ -492,7 +513,7 @@
         window.addEventListener('DOMContentLoaded', () => {
             initTheme();
             updateMonthDisplay();
-            document.getElementById('inputStartMonth').value = getMonthKey(currentDate);
+            document.getElementById('inputStartMonth').value = saveLastViewedMonth(currentDate);
             bindEvents();
         });
 
@@ -501,13 +522,15 @@
             logoutBtn.addEventListener('click', handleLogout);
 
             prevMonthBtn.addEventListener('click', () => {
-                currentDate.setMonth(currentDate.getMonth() - 1);
+                currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1);
+                saveLastViewedMonth(currentDate);
                 updateMonthDisplay();
                 renderDashboard();
             });
 
             nextMonthBtn.addEventListener('click', () => {
-                currentDate.setMonth(currentDate.getMonth() + 1);
+                currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1);
+                saveLastViewedMonth(currentDate);
                 updateMonthDisplay();
                 renderDashboard();
             });
